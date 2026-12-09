@@ -33,10 +33,16 @@ public class Localidade {
     private Regioes regiao;
 
     public Integer getIdIbge() { return idIbge; }
-    public void setIdIbge(Integer idIbge) { this.idIbge = idIbge; }
+    public void setIdIbge(Integer idIbge) {
+         this.idIbge = idIbge; 
+        }
 
-    public String getNome() { return nome; }
-    public void setNome(String nome) { this.nome = nome; }
+    public String getNome() { 
+        return nome; 
+    }
+    public void setNome(String nome) {
+         this.nome = nome; 
+        }
 
     public Tipos getTipo() { return tipo; }
     public void setTipo(Tipos tipo) { this.tipo = tipo; }
