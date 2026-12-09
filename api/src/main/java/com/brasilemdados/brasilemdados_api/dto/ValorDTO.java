@@ -1,10 +1,10 @@
 package com.brasilemdados.brasilemdados_api.dto;
 
-import com.brasilemdados.brasilemdados_api.model.Indicador;
-import com.brasilemdados.brasilemdados_api.model.Localidade;
+import java.math.BigDecimal;
 
-public record ValorDTO (Localidade localidade,
-                        Indicador indicador,
-                        int ano,
-                        double valor)
+/** Leva so os ids das entidades, para nao expor objetos JPA (e evitar LazyInitializationException). */
+public record ValorDTO(Integer idLocalidade,
+                       Integer idIndicador,
+                       Short ano,
+                       BigDecimal valor)
 {}

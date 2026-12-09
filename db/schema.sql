@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS localidade (
   id_ibge   INTEGER      PRIMARY KEY,   -- codigo do IBGE (UF: 2 digitos, municipio: 7)
   nome      VARCHAR(120) NOT NULL,
   tipo      VARCHAR(10)  NOT NULL CHECK (tipo IN ('UF', 'MUNICIPIO')),
-  uf_sigla  CHAR(2)      NOT NULL,
+  uf_sigla  VARCHAR(2)   NOT NULL,
   id_uf     INTEGER      NOT NULL REFERENCES localidade(id_ibge),  -- de uma UF, aponta para ela mesma
   regiao    VARCHAR(12)  NOT NULL
 );

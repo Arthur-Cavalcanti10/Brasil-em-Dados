@@ -45,7 +45,7 @@ O front-end nunca chama o IBGE diretamente. Ele lê apenas da nossa API, que lê
 |---|---|---|
 | ETL | Python (requests, pandas, psycopg2) | GitHub Actions (cron mensal) |
 | Banco | PostgreSQL | [Neon ou Supabase] |
-| API | [Spring Boot ou Node/Fastify] | [Render ou Railway] |
+| API | Spring Boot (Java 21, JPA) | [Render ou Railway] |
 | Front-end | React, Chart.js, Leaflet | [Vercel ou Netlify] |
 
 ---
@@ -127,7 +127,9 @@ O ETL pode ser executado quantas vezes for preciso: ele atualiza os valores exis
 
 ```bash
 cd api
-[COMANDO PARA INSTALAR E INICIAR A API]
+# Windows (PowerShell):  .\mvnw.cmd spring-boot:run
+# Linux/macOS:           ./mvnw spring-boot:run   (requer JDK 21)
+# A API le DB_URL, DB_USER e DB_PASSWORD do .env da raiz do projeto.
 ```
 
 ### 5. Front-end
