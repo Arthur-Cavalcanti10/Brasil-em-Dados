@@ -84,9 +84,10 @@ O esquema completo está em [`db/schema.sql`](db/schema.sql).
 | Método | Rota | Função |
 |---|---|---|
 | GET | `/indicadores` | Lista os indicadores disponíveis |
-| GET | `/indicadores/{id}/ranking?ano=2022&nivel=uf&limite=10` | Ranking (maiores e menores) |
+| GET | `/indicadores/{id}/ranking?ano=2022&nivel=uf&regiao=Nordeste&limite=10` | Ranking (maiores e menores); `ano` e `regiao` sao opcionais |
+| GET | `/localidades?nivel=uf&regiao=Sul` | Lista estados (ou municípios) |
 | GET | `/localidades/{id}/perfil` | Todos os indicadores de uma cidade ou estado |
-| GET | `/comparar?ids=...&indicador=...` | Comparação de 2 a 4 localidades |
+| GET | `/comparar?ids=26,35&indicador=1` | Comparação de 2 a 4 localidades |
 | GET | `/mapa/{indicador}?ano=2022&nivel=uf` | Valores por localidade, prontos para colorir o mapa |
 
 ---
@@ -130,6 +131,7 @@ cd api
 # Windows (PowerShell):  .\mvnw.cmd spring-boot:run
 # Linux/macOS:           ./mvnw spring-boot:run   (requer JDK 21)
 # A API le DB_URL, DB_USER e DB_PASSWORD do .env da raiz do projeto.
+# Documentacao interativa: http://localhost:8080/swagger-ui.html
 ```
 
 ### 5. Front-end
