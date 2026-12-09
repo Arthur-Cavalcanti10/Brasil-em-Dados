@@ -3,10 +3,20 @@ package com.brasilemdados.brasilemdados_api.model;
 import java.io.Serializable;
 import java.util.Objects;
 
+/** Chave composta de Valor. Os nomes e tipos dos campos precisam bater com os de Valor. */
 public class ValorId implements Serializable {
-    private Long localidade;
-    private Long indicador;
-    private int ano;
+    private Integer localidade;
+    private Integer indicador;
+    private Short ano;
+
+    public ValorId() {
+    }
+
+    public ValorId(Integer localidade, Integer indicador, Short ano) {
+        this.localidade = localidade;
+        this.indicador = indicador;
+        this.ano = ano;
+    }
 
     @Override
     public boolean equals(Object obj) {
