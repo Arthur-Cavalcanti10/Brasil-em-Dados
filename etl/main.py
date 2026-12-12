@@ -29,6 +29,24 @@ INDICADORES = [
         "variavel": "93",
         "palavra_esperada": "popula",  # trava de seguranca: nome da variavel
     },
+    {
+        "codigo": "area",
+        "nome": "Area territorial",
+        "unidade": "km²",
+        "fonte": "IBGE - Censo 2022",
+        "tabela": "4714",
+        "variavel": "6318",  # "Area da unidade territorial"
+        "palavra_esperada": "territorial",
+    },
+    {
+        "codigo": "densidade",
+        "nome": "Densidade demografica",
+        "unidade": "hab./km²",
+        "fonte": "IBGE - Censo 2022",
+        "tabela": "4714",
+        "variavel": "614",  # "Densidade demografica"
+        "palavra_esperada": "densidade",
+    },
 ]
 
 
@@ -71,7 +89,7 @@ def transformar_valores(dados, ind):
     linhas = []
     for serie in dados[0]["resultados"][0]["series"]:
         bruto = serie["serie"].get(ANO)
-        if bruto in (None, "-", "...", "X", ""):  # simbolos do IBGE para "sem dado"
+        if bruto in (None, "-", "...", "X", ""):
             continue
         linhas.append((int(serie["localidade"]["id"]), float(bruto)))
     return linhas
@@ -142,7 +160,7 @@ def main():
     from dotenv import load_dotenv
     import psycopg2
 
-    load_dotenv(override=True)  # o .env vence variaveis ja definidas no sistema
+    load_dotenv(override=True)
     url = os.environ.get("DATABASE_URL")
     if not url:
         sys.exit("Defina DATABASE_URL no arquivo .env")
