@@ -9,6 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import com.brasilemdados.brasilemdados_api.dto.RankingDTO;
@@ -28,6 +29,7 @@ class RankingServiceTest {
     private IndicadorService indicadores;
     @Mock
     private ValorRepository valores;
+    @InjectMocks
     private RankingService service;
 
     @BeforeEach
