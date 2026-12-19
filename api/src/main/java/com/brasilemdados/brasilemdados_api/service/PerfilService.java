@@ -42,7 +42,8 @@ public class PerfilService {
         List<SerieIndicadorDTO> series = porIndicador.values().stream()
                 .map(lista -> new SerieIndicadorDTO(
                         Mapeador.paraDTO(lista.get(0).getIndicador()),
-                        lista.stream().map(v -> new PontoDTO(v.getAno(), v.getValor())).toList()))
+                        lista.stream().map(v -> new PontoDTO(v.getAno(), v.getValor()))
+                                .toList()))
                 .toList();
 
         return new PerfilDTO(Mapeador.paraDTO(localidade), series);

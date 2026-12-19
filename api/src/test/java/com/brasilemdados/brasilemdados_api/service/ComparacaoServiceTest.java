@@ -7,7 +7,6 @@ import com.brasilemdados.brasilemdados_api.model.Indicador;
 import com.brasilemdados.brasilemdados_api.model.Localidade;
 import com.brasilemdados.brasilemdados_api.model.Valor;
 import com.brasilemdados.brasilemdados_api.repository.ValorRepository;
-import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
