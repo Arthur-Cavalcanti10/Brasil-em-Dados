@@ -6,29 +6,30 @@ import { paletaDe } from '../paletas.js'
 
 const SEM_DADO = '#EEF1EC'
 const [X0, Y0, LARG, ALT] = brasil.viewBox.split(' ').map(Number)
-const TOTAL = [X0, Y0, LARG, ALT]
 const reduzido = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+// Passa um pouco do ponto final e assenta: o "clique" da peca encaixando.
+const encaixe = (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2)
 
-// Enquadramento de um estado: caixa dele com folga, na mesma proporcao do mapa inteiro.
-function enquadrar(caixa) {
-  const folga = 1.25
-  let w = caixa.width * folga
-  let h = caixa.height * folga
-  if (w / h > LARG / ALT) h = (w * ALT) / LARG
-  else w = (h * LARG) / ALT
-  return [caixa.x + caixa.width / 2 - w / 2, caixa.y + caixa.height / 2 - h / 2, w, h]
+// Transformacao da peca (o estado solto do mapa) para o progresso `e`:
+// 0 = no lugar, 1 = grande, no centro. Levanta, gira um pouco no caminho e cresce.
+function transformar(caixa, e) {
+  const cx = caixa.x + caixa.width / 2
+  const cy = caixa.y + caixa.height / 2
+  const alvo = Math.min((LARG * 0.82) / caixa.width, (ALT * 0.82) / caixa.height)
+  const escala = (1 + (alvo - 1) * e) * (1 + 0.06 * Math.sin(Math.PI * Math.min(1, Math.max(0, e) * 4)))
+  const x = cx + (X0 + LARG / 2 - cx) * e
+  const y = cy + (Y0 + ALT / 2 - cy) * e
+  const giro = -7 * Math.sin(Math.PI * Math.min(1, Math.max(0, e)))
+  return `translate(${x} ${y}) rotate(${giro}) scale(${escala}) translate(${-cx} ${-cy})`
 }
 
-// Mapa do Brasil em SVG (geometria: @svg-maps/brazil, CC BY 4.0).
-// O estado sob o mouse (ou com foco do teclado) e redesenhado numa camada por cima,
-// que sobe e projeta sombra; o original fica no lugar, como a "base" do estado.
 export default function Mapa({ estado, selecionado, aoSelecionar, formatar, aoVoltar }) {
   const { data, erro, carregando } = estado
   const CORES = paletaDe(data?.indicador.codigo)
   const [sobre, setSobre] = useState(null)
-  const [vb, setVb] = useState(TOTAL)
-  const vbAtual = useRef(TOTAL)
+  const [peca, setPeca] = useState(null) // { uf, caixa, e }: o estado solto do mapa
+  const eAtual = useRef(0)
   const svgRef = useRef(null)
 
   const porUf = new Map()
@@ -51,27 +52,39 @@ export default function Mapa({ estado, selecionado, aoSelecionar, formatar, aoVo
   const nomeEmFoco = estados.find((e) => e.uf === ufEmFoco)?.name
   const detalhe = Boolean(ufSelecionada)
 
-  // Zoom: anima o viewBox ate o estado escolhido (ou de volta ao Brasil inteiro).
+  // Peca de quebra-cabeca: o estado se solta do mapa, cresce ate o centro e, na volta, encaixa de novo.
   useLayoutEffect(() => {
-    const el = ufSelecionada && svgRef.current?.querySelector(`#uf-${ufSelecionada.toLowerCase()}`)
-    const alvo = el ? enquadrar(el.getBBox()) : TOTAL
-    const origem = vbAtual.current
+    const subindo = Boolean(ufSelecionada)
+    let uf = ufSelecionada
+    let caixa
+    if (subindo) {
+      caixa = svgRef.current?.querySelector(`#uf-${uf.toLowerCase()}`)?.getBBox()
+    } else if (peca) {
+      uf = peca.uf
+      caixa = peca.caixa
+    }
+    if (!caixa) return undefined
+    const origem = eAtual.current
+    const destino = subindo ? 1 : 0
     if (reduzido()) {
-      vbAtual.current = alvo
-      setVb(alvo)
+      eAtual.current = destino
+      setPeca(subindo ? { uf, caixa, e: 1 } : null)
       return undefined
     }
     let quadro
     const inicio = performance.now()
+    const duracao = subindo ? 1000 : 750
     const passo = (agora) => {
-      const t = suave(Math.min(1, (agora - inicio) / 800))
-      const atual = origem.map((v, i) => v + (alvo[i] - v) * t)
-      vbAtual.current = atual
-      setVb(atual)
+      const t = Math.min(1, (agora - inicio) / duracao)
+      const e = subindo ? origem + (1 - origem) * suave(t) : origem * (1 - encaixe(t))
+      eAtual.current = e
+      if (!subindo && t >= 1) setPeca(null)
+      else setPeca({ uf, caixa, e })
       if (t < 1) quadro = requestAnimationFrame(passo)
     }
     quadro = requestAnimationFrame(passo)
     return () => cancelAnimationFrame(quadro)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ufSelecionada])
 
   // Esc volta ao Brasil.
@@ -109,8 +122,8 @@ export default function Mapa({ estado, selecionado, aoSelecionar, formatar, aoVo
 
       <svg
         ref={svgRef}
-        className={detalhe ? 'mapa-brasil zoom' : 'mapa-brasil'}
-        viewBox={vb.join(' ')}
+        className={detalhe || peca ? 'mapa-brasil zoom' : 'mapa-brasil'}
+        viewBox={brasil.viewBox}
         role="group"
         aria-label="Mapa do Brasil por unidade da federação"
         onMouseLeave={() => setSobre(null)}
@@ -124,7 +137,7 @@ export default function Mapa({ estado, selecionado, aoSelecionar, formatar, aoVo
                 key={e.id}
                 id={`uf-${e.id}`}
                 d={e.path}
-                className={e.uf === ufSelecionada ? 'uf selecionada' : 'uf'}
+                className={e.uf === (ufSelecionada ?? peca?.uf) ? 'uf selecionada' : 'uf'}
                 style={{ fill: corDe(e.uf) }}
                 tabIndex={0}
                 role="button"
@@ -147,6 +160,15 @@ export default function Mapa({ estado, selecionado, aoSelecionar, formatar, aoVo
         {/* Camada de elevacao: nao captura o mouse, so desenha a copia que sobe. */}
         {!detalhe && ufSelecionada && ufSelecionada !== sobre && (
           <use key={`sel-${ufSelecionada}`} href={`#uf-${ufSelecionada.toLowerCase()}`} className="uf-elevado fixo" />
+        )}
+        {peca && (
+          <g
+            className="peca"
+            transform={transformar(peca.caixa, peca.e)}
+            style={{ filter: `drop-shadow(0 ${14 * Math.min(1, Math.abs(peca.e) * 3)}px ${12 * Math.min(1, Math.abs(peca.e) * 3)}px rgba(20,33,28,.35))` }}
+          >
+            <path d={estados.find((e) => e.uf === peca.uf).path} style={{ fill: corDe(peca.uf) }} className="uf peca-forma" />
+          </g>
         )}
         {!detalhe && sobre && <use key={`hov-${sobre}`} href={`#uf-${sobre.toLowerCase()}`} className="uf-elevado" />}
       </svg>
