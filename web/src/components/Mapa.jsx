@@ -1,30 +1,43 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import brasil from '@svg-maps/brazil'
 import Estado from './Estado.jsx'
-import JsonBox from './JsonBox.jsx'
 import { paletaDe } from '../paletas.js'
 
 const SEM_DADO = '#EEF1EC'
 const [X0, Y0, LARG, ALT] = brasil.viewBox.split(' ').map(Number)
+const lim = (x) => Math.min(1, Math.max(0, x))
 const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
-// Passa um pouco do ponto final e assenta: o "clique" da peca encaixando.
-const encaixe = (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2)
+const saida = (t) => 1 - Math.pow(1 - t, 3)
 
-// O pais inteiro desliza para a esquerda (e sai da vista) depois que a peca ja se soltou.
-function deslocamentoPais(e) {
-  return suave(Math.min(1, Math.max(0, (e - 0.12) / 0.88))) * LARG * 1.45
+// A animacao e uma unica linha do tempo `tau` (0 = peca no lugar, 1 = peca grande no centro).
+// Na saida ela corre de 0 a 1; na volta, de 1 a 0 (o mesmo caminho, de tras para frente).
+// Tres fases se sobrepoem:
+//   levanta: a peca sobe do mapa (sombra e espessura aparecem) antes de sair do lugar;
+//   viagem: ela segue um arco ate o centro, crescendo e girando um pouco;
+//   pais: o Brasil inteiro desliza para a esquerda, ja com a peca solta.
+function fases(tau) {
+  return {
+    levanta: saida(lim(tau / 0.22)),
+    viagem: suave(lim((tau - 0.14) / 0.86)),
+    pais: suave(lim((tau - 0.22) / 0.78)),
+  }
 }
 
-// Transformacao da peca (o estado solto do mapa) para o progresso `e`:
-// 0 = no lugar, 1 = grande, no centro. Levanta, gira um pouco no caminho e cresce.
-function transformar(caixa, e) {
+function deslocamentoPais(tau) {
+  return fases(tau).pais * LARG * 1.45
+}
+
+function transformar(caixa, tau) {
+  const { levanta, viagem } = fases(tau)
   const cx = caixa.x + caixa.width / 2
   const cy = caixa.y + caixa.height / 2
-  const alvo = Math.min((LARG * 0.82) / caixa.width, (ALT * 0.82) / caixa.height)
-  const escala = (1 + (alvo - 1) * e) * (1 + 0.06 * Math.sin(Math.PI * Math.min(1, Math.max(0, e) * 4)))
-  const x = cx + (X0 + LARG / 2 - cx) * e
-  const y = cy + (Y0 + ALT / 2 - cy) * e
-  const giro = -7 * Math.sin(Math.PI * Math.min(1, Math.max(0, e)))
+  const alvo = Math.min((LARG * 0.86) / caixa.width, (ALT * 0.86) / caixa.height)
+  const escala = (1 + (alvo - 1) * viagem) * (1 + 0.07 * levanta)
+  const arco = Math.sin(Math.PI * viagem)
+  const dx = X0 + LARG / 2 - cx
+  const x = cx + dx * viagem
+  const y = cy + (Y0 + ALT / 2 - cy) * viagem - ALT * 0.09 * arco - 5 * levanta
+  const giro = (dx >= 0 ? 1 : -1) * 8 * arco
   return `translate(${x} ${y}) rotate(${giro}) scale(${escala}) translate(${-cx} ${-cy})`
 }
 
@@ -32,13 +45,13 @@ function transformar(caixa, e) {
 // brilha na face de cima e a sombra cresce com a altura.
 const CAMADAS = 10
 function Peca({ peca, caminho, cor }) {
-  const altura = Math.min(1, Math.abs(peca.e) * 3)
-  const passo = (0.25 + 0.35 * altura) * (1 + Math.max(0, peca.e) * 0.6)
+  const { levanta } = fases(peca.e)
+  const passo = 0.25 + 0.35 * levanta
   return (
     <g
       className="peca"
       transform={transformar(peca.caixa, peca.e)}
-      style={{ filter: `drop-shadow(0 ${16 * altura}px ${14 * altura}px rgba(20,33,28,.38))` }}
+      style={{ filter: `drop-shadow(0 ${16 * levanta}px ${14 * levanta}px rgba(20,33,28,.38))` }}
     >
       {Array.from({ length: CAMADAS }, (_, k) => (
         <path
@@ -98,10 +111,10 @@ export default function Mapa({ estado, selecionado, aoSelecionar, formatar, aoVo
     const origem = eAtual.current
     let quadro
     const inicio = performance.now()
-    const duracao = subindo ? 2200 : 1800
+    const duracao = (subindo ? 2600 : 2200) * (subindo ? 1 - origem : origem || 1) + 1
     const passo = (agora) => {
       const t = Math.min(1, (agora - inicio) / duracao)
-      const e = subindo ? origem + (1 - origem) * suave(t) : origem * (1 - encaixe(t))
+      const e = subindo ? origem + (1 - origem) * t : origem * (1 - t)
       eAtual.current = e
       if (!subindo && t >= 1) setPeca(null)
       else setPeca({ uf, caixa, e })
@@ -199,8 +212,8 @@ export default function Mapa({ estado, selecionado, aoSelecionar, formatar, aoVo
         {peca && <Peca peca={peca} caminho={estados.find((e) => e.uf === peca.uf).path} cor={corDe(peca.uf)} />}
       </svg>
 
-      {data && !detalhe && (
-        <>
+      {data && (
+        <div className={detalhe ? 'rodape-mapa apagado' : 'rodape-mapa'}>
           <div className="legenda">
             {CORES.map((cor) => (
               <span key={cor} style={{ background: cor }} />
@@ -213,8 +226,7 @@ export default function Mapa({ estado, selecionado, aoSelecionar, formatar, aoVo
           <p className="fonte">
             {data.indicador.fonte} · {data.ano} · Mapa: @svg-maps/brazil (CC BY 4.0)
           </p>
-          <JsonBox dados={data} />
-        </>
+        </div>
       )}
     </section>
   )

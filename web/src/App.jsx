@@ -39,6 +39,11 @@ export default function App() {
   const formatar = (valor) => formatarValor(valor, indicador?.unidade)
   const paleta = paletaDe(indicador?.codigo)
 
+  // Os 9 mapas alimentam os numeros do Brasil inteiro mostrados ao lado do mapa.
+  const mapasBrasil = useApi(
+    indicadores.data?.length ? () => Promise.all(indicadores.data.map((i) => buscarMapa(i.id))) : null,
+    [indicadores.data],
+  )
   const mapa = useApi(indicadorId ? () => buscarMapa(indicadorId) : null, [indicadorId])
   const ranking = useApi(
     indicadorId ? () => buscarRanking(indicadorId, { regiao, limite }) : null,
@@ -82,23 +87,20 @@ export default function App() {
                 aoVoltar={() => setSelecionado(null)}
                 formatar={formatar}
               />
-              {selecionado ? (
-                <PainelEstado key={selecionado} idLocalidade={selecionado} indicadorAtivo={indicadorId} />
-              ) : (
-                <Ranking
-                  estado={ranking}
-                  modo={modo}
-                  aoMudarModo={setModo}
-                  regiao={regiao}
-                  aoMudarRegiao={setRegiao}
-                  limite={limite}
-                  aoMudarLimite={setLimite}
-                  selecionado={selecionado}
-                  aoSelecionar={setSelecionado}
-                  formatar={formatar}
-                />
-              )}
+              <PainelEstado selecionado={selecionado} indicadorAtivo={indicadorId} mapasBrasil={mapasBrasil.data} />
             </div>
+            <Ranking
+              estado={ranking}
+              modo={modo}
+              aoMudarModo={setModo}
+              regiao={regiao}
+              aoMudarRegiao={setRegiao}
+              limite={limite}
+              aoMudarLimite={setLimite}
+              selecionado={selecionado}
+              aoSelecionar={setSelecionado}
+              formatar={formatar}
+            />
           </>
         )}
       </main>

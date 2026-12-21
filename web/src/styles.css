@@ -40,10 +40,9 @@ button:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px
 .destaque { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 28px; }
 .destaque-texto h2 { margin: 0; font-family: var(--titulos); font-weight: 700; font-size: clamp(26px, 3.4vw, 40px); letter-spacing: -0.03em; line-height: 1.05; }
 .destaque-texto p { margin: 8px 0 0; font-size: 14px; color: var(--suave); }
-.grade { display: flex; flex-wrap: wrap; gap: 22px; align-items: stretch; }
+.grade { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 22px; align-items: start; }
 .grade > * { min-width: 0; }
-.grade:not(.detalhe) > :first-child { flex: 1 1 380px; }
-.grade:not(.detalhe) > :last-child { flex: 1.5 1 460px; }
+@media (max-width: 880px) { .grade { grid-template-columns: minmax(0, 1fr); } }
 .cartao { background: #fff; border: 1px solid var(--borda); border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
 .cartao h2 { margin: 0; font-family: var(--titulos); font-weight: 700; font-size: 20px; letter-spacing: -0.02em; }
 .cartao h2 small { font-family: var(--corpo); font-size: 14px; font-weight: 500; color: var(--suave); letter-spacing: 0; }
@@ -74,9 +73,11 @@ select { min-height: 40px; padding: 0 10px; border: 1px solid #c4d3da; border-ra
 .mapa-info { margin: 0; align-self: flex-start; min-height: 40px; display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; font-size: 14px; color: var(--suave); background: rgba(255, 255, 255, .78); border-radius: 12px; }
 .mapa-info strong { color: var(--tinta); font-family: var(--titulos); font-size: 16px; }
 .mapa-info span { color: var(--tema-escuro); font-weight: 700; font-variant-numeric: tabular-nums; }
-.mapa-info.oculto { display: none; }
+.mapa-info.oculto { visibility: hidden; }
 .grade.detalhe .palco h2 small { display: none; }
 .grade.detalhe .palco .cabecalho-cartao { flex-wrap: nowrap; }
+.rodape-mapa { display: flex; flex-direction: column; gap: 16px; transition: opacity .5s ease; }
+.rodape-mapa.apagado { opacity: 0; pointer-events: none; }
 .mapa-brasil { width: 100%; max-width: 440px; height: auto; margin: 0 auto; display: block; overflow: visible; }
 .uf { stroke: #fff; stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; cursor: pointer; outline: none; transition: fill .7s ease, fill-opacity .15s; }
 .uf.selecionada { stroke: var(--tinta); stroke-width: 1.5; }
@@ -122,10 +123,12 @@ select { min-height: 40px; padding: 0 10px; border: 1px solid #c4d3da; border-ra
 .json pre { margin: 8px 0 0; max-height: 260px; overflow: auto; background: var(--tinta); color: #e1eef4; padding: 12px; border-radius: 12px; font-size: 12px; }
 
 /* ---------- detalhe do estado ---------- */
-.grade.detalhe > .palco { align-self: start; position: sticky; top: 16px; }
-.grade.detalhe { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
-@media (max-width: 880px) { .grade.detalhe { grid-template-columns: minmax(0, 1fr); } }
+.palco { align-self: start; position: sticky; top: 16px; }
 .painel-estado { gap: 24px; border-top: 5px solid var(--tema); }
+.painel-conteudo { display: flex; flex-direction: column; gap: 24px; transition: opacity .3s ease, transform .3s ease; }
+.painel-conteudo.saindo { opacity: 0; transform: translateX(18px); }
+.comparativo { font-size: 12px; color: var(--suave); }
+.nota { margin: 0; }
 .painel-cabecalho h2 { margin: 0; font-family: var(--titulos); font-weight: 800; font-size: clamp(34px, 4.4vw, 52px); letter-spacing: -0.04em; line-height: 1; }
 .painel-cabecalho p { margin: 8px 0 0; color: var(--suave); }
 .grupo-estado { display: flex; flex-direction: column; gap: 10px; }
@@ -135,10 +138,9 @@ select { min-height: 40px; padding: 0 10px; border: 1px solid #c4d3da; border-ra
 .metrica-estado { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; background: var(--fundo); border-radius: 16px; border-left: 5px solid var(--cor); min-width: 0; }
 .metrica-estado.ativa { background: var(--tema-claro); box-shadow: inset 0 0 0 2px var(--tema); }
 .metrica-estado .rotulo { font-size: 13px; color: var(--suave); }
-.metrica-estado .numero { font-family: var(--titulos); font-weight: 700; font-size: 28px; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.05; }
-/* Entrada do painel do estado: acionada pelo clique, faz parte da animacao principal. */
-.painel-estado { animation: painel-entra .7s 1.6s var(--ease) both; }
-.painel-cabecalho, .grupo-estado h3, .metrica-estado { animation: item-entra .6s calc(1.8s + var(--i) * 90ms) var(--ease) both; }
+.metrica-estado .numero { font-family: var(--titulos); font-weight: 700; font-size: 25px; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.05; }
+/* Entrada do conteudo do painel (Brasil ou estado): acionada pelo clique. */
+.painel-cabecalho, .grupo-estado h3, .metrica-estado { animation: item-entra .55s calc(var(--i) * 60ms) var(--ease) both; }
 @media (prefers-reduced-motion: no-preference) {
   .destaque-texto { animation: item-entra .5s var(--ease) both; }
   .topo-interno { animation: item-entra .7s var(--ease) both; }
