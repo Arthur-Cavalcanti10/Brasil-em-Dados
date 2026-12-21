@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 
-const reduzido = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-// Anima um numero de 0 ate `alvo`. Com "reduzir movimento" ativo, mostra o valor direto.
+// Anima um numero de 0 ate `alvo` (faz parte da entrada do painel do estado, que o usuario aciona ao clicar).
 export function useContagem(alvo, duracao = 900) {
-  const [valor, setValor] = useState(reduzido() ? alvo : 0)
+  const [valor, setValor] = useState(0)
   useEffect(() => {
-    if (alvo === null || alvo === undefined || reduzido()) {
+    if (alvo === null || alvo === undefined) {
       setValor(alvo)
       return undefined
     }

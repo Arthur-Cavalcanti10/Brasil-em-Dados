@@ -6,7 +6,6 @@ import { paletaDe } from '../paletas.js'
 
 const SEM_DADO = '#EEF1EC'
 const [X0, Y0, LARG, ALT] = brasil.viewBox.split(' ').map(Number)
-const reduzido = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 // Passa um pouco do ponto final e assenta: o "clique" da peca encaixando.
 const encaixe = (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2)
@@ -97,12 +96,6 @@ export default function Mapa({ estado, selecionado, aoSelecionar, formatar, aoVo
     }
     if (!caixa) return undefined
     const origem = eAtual.current
-    const destino = subindo ? 1 : 0
-    if (reduzido()) {
-      eAtual.current = destino
-      setPeca(subindo ? { uf, caixa, e: 1 } : null)
-      return undefined
-    }
     let quadro
     const inicio = performance.now()
     const duracao = subindo ? 2200 : 1800

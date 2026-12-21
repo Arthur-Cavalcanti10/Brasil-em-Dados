@@ -45,6 +45,7 @@ export default function PainelEstado({ idLocalidade, indicadorAtivo }) {
               {data.localidade.ufSigla} · Região {data.localidade.regiao}
             </p>
           </header>
+          <div className="grupos-estado">
           {grupos.map(({ aba, series }) => (
             <div className="grupo-estado" key={aba.id}>
               <h3 style={{ '--i': ++indice }}>{aba.nome}</h3>
@@ -60,6 +61,7 @@ export default function PainelEstado({ idLocalidade, indicadorAtivo }) {
               </div>
             </div>
           ))}
+          </div>
         </>
       )}
     </section>
