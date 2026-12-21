@@ -4,7 +4,7 @@ import Abas from './components/Abas.jsx'
 import Estado from './components/Estado.jsx'
 import Mapa from './components/Mapa.jsx'
 import Metricas from './components/Metricas.jsx'
-import Perfil from './components/Perfil.jsx'
+import PainelEstado from './components/PainelEstado.jsx'
 import Ranking from './components/Ranking.jsx'
 import { formatarValor } from './format.js'
 import { useApi } from './hooks/useApi.js'
@@ -61,22 +61,31 @@ export default function App() {
         {indicador && (
           <>
             <Metricas indicadores={aba.indicadores} selecionado={indicadorId} aoSelecionar={setIndicadorId} />
-            <div className="grade">
-              <Mapa estado={mapa} selecionado={selecionado} aoSelecionar={setSelecionado} formatar={formatar} />
-              <Ranking
-                estado={ranking}
-                modo={modo}
-                aoMudarModo={setModo}
-                regiao={regiao}
-                aoMudarRegiao={setRegiao}
-                limite={limite}
-                aoMudarLimite={setLimite}
+            <div className={selecionado ? 'grade detalhe' : 'grade'}>
+              <Mapa
+                estado={mapa}
                 selecionado={selecionado}
                 aoSelecionar={setSelecionado}
+                aoVoltar={() => setSelecionado(null)}
                 formatar={formatar}
               />
+              {selecionado ? (
+                <PainelEstado key={selecionado} idLocalidade={selecionado} indicadorAtivo={indicadorId} />
+              ) : (
+                <Ranking
+                  estado={ranking}
+                  modo={modo}
+                  aoMudarModo={setModo}
+                  regiao={regiao}
+                  aoMudarRegiao={setRegiao}
+                  limite={limite}
+                  aoMudarLimite={setLimite}
+                  selecionado={selecionado}
+                  aoSelecionar={setSelecionado}
+                  formatar={formatar}
+                />
+              )}
             </div>
-            <Perfil idLocalidade={selecionado} indicadorAtivo={indicadorId} />
           </>
         )}
       </main>

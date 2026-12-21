@@ -1,18 +1,35 @@
-import { useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import brasil from '@svg-maps/brazil'
 import Estado from './Estado.jsx'
 import JsonBox from './JsonBox.jsx'
 import { paletaDe } from '../paletas.js'
 
 const SEM_DADO = '#EEF1EC'
+const [X0, Y0, LARG, ALT] = brasil.viewBox.split(' ').map(Number)
+const TOTAL = [X0, Y0, LARG, ALT]
+const reduzido = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+
+// Enquadramento de um estado: caixa dele com folga, na mesma proporcao do mapa inteiro.
+function enquadrar(caixa) {
+  const folga = 1.25
+  let w = caixa.width * folga
+  let h = caixa.height * folga
+  if (w / h > LARG / ALT) h = (w * ALT) / LARG
+  else w = (h * LARG) / ALT
+  return [caixa.x + caixa.width / 2 - w / 2, caixa.y + caixa.height / 2 - h / 2, w, h]
+}
 
 // Mapa do Brasil em SVG (geometria: @svg-maps/brazil, CC BY 4.0).
 // O estado sob o mouse (ou com foco do teclado) e redesenhado numa camada por cima,
 // que sobe e projeta sombra; o original fica no lugar, como a "base" do estado.
-export default function Mapa({ estado, selecionado, aoSelecionar, formatar }) {
+export default function Mapa({ estado, selecionado, aoSelecionar, formatar, aoVoltar }) {
   const { data, erro, carregando } = estado
   const CORES = paletaDe(data?.indicador.codigo)
   const [sobre, setSobre] = useState(null)
+  const [vb, setVb] = useState(TOTAL)
+  const vbAtual = useRef(TOTAL)
+  const svgRef = useRef(null)
 
   const porUf = new Map()
   const faixa = new Map()
@@ -32,14 +49,54 @@ export default function Mapa({ estado, selecionado, aoSelecionar, formatar }) {
   const ufEmFoco = sobre ?? ufSelecionada
   const itemEmFoco = ufEmFoco ? porUf.get(ufEmFoco) : null
   const nomeEmFoco = estados.find((e) => e.uf === ufEmFoco)?.name
+  const detalhe = Boolean(ufSelecionada)
+
+  // Zoom: anima o viewBox ate o estado escolhido (ou de volta ao Brasil inteiro).
+  useLayoutEffect(() => {
+    const el = ufSelecionada && svgRef.current?.querySelector(`#uf-${ufSelecionada.toLowerCase()}`)
+    const alvo = el ? enquadrar(el.getBBox()) : TOTAL
+    const origem = vbAtual.current
+    if (reduzido()) {
+      vbAtual.current = alvo
+      setVb(alvo)
+      return undefined
+    }
+    let quadro
+    const inicio = performance.now()
+    const passo = (agora) => {
+      const t = suave(Math.min(1, (agora - inicio) / 800))
+      const atual = origem.map((v, i) => v + (alvo[i] - v) * t)
+      vbAtual.current = atual
+      setVb(atual)
+      if (t < 1) quadro = requestAnimationFrame(passo)
+    }
+    quadro = requestAnimationFrame(passo)
+    return () => cancelAnimationFrame(quadro)
+  }, [ufSelecionada])
+
+  // Esc volta ao Brasil.
+  useEffect(() => {
+    if (!detalhe) return undefined
+    const aoTeclar = (ev) => ev.key === 'Escape' && aoVoltar?.()
+    window.addEventListener('keydown', aoTeclar)
+    return () => window.removeEventListener('keydown', aoTeclar)
+  }, [detalhe, aoVoltar])
 
   return (
     <section className="cartao" aria-labelledby="titulo-mapa">
-      <h2 id="titulo-mapa">
-        Mapa por UF{data && <small> · {data.indicador.nome} ({data.ano})</small>}
-      </h2>
+      <div className="cabecalho-cartao">
+        <h2 id="titulo-mapa">
+          {detalhe ? nomeEmFoco : 'Mapa por UF'}
+          {data && <small> · {data.indicador.nome} ({data.ano})</small>}
+        </h2>
+        {detalhe && (
+          <button type="button" className="voltar" onClick={aoVoltar}>
+            ← Voltar ao Brasil
+          </button>
+        )}
+      </div>
       <Estado carregando={carregando} erro={erro} />
-      <p className="mapa-info" aria-live="polite">
+      <p className={detalhe ? 'mapa-info oculto' : 'mapa-info'} aria-live="polite">
         {ufEmFoco ? (
           <>
             <strong>{nomeEmFoco}</strong>
@@ -51,8 +108,9 @@ export default function Mapa({ estado, selecionado, aoSelecionar, formatar }) {
       </p>
 
       <svg
-        className="mapa-brasil"
-        viewBox={brasil.viewBox}
+        ref={svgRef}
+        className={detalhe ? 'mapa-brasil zoom' : 'mapa-brasil'}
+        viewBox={vb.join(' ')}
         role="group"
         aria-label="Mapa do Brasil por unidade da federação"
         onMouseLeave={() => setSobre(null)}
@@ -87,13 +145,13 @@ export default function Mapa({ estado, selecionado, aoSelecionar, formatar }) {
           })}
         </g>
         {/* Camada de elevacao: nao captura o mouse, so desenha a copia que sobe. */}
-        {ufSelecionada && ufSelecionada !== sobre && (
+        {!detalhe && ufSelecionada && ufSelecionada !== sobre && (
           <use key={`sel-${ufSelecionada}`} href={`#uf-${ufSelecionada.toLowerCase()}`} className="uf-elevado fixo" />
         )}
-        {sobre && <use key={`hov-${sobre}`} href={`#uf-${sobre.toLowerCase()}`} className="uf-elevado" />}
+        {!detalhe && sobre && <use key={`hov-${sobre}`} href={`#uf-${sobre.toLowerCase()}`} className="uf-elevado" />}
       </svg>
 
-      {data && (
+      {data && !detalhe && (
         <>
           <div className="legenda">
             {CORES.map((cor) => (

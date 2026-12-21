@@ -118,3 +118,30 @@ select { min-height: 40px; padding: 0 10px; border: 1px solid #c5d0c8; border-ra
 .aba:hover { border-color: #c5d0c8; }
 .aba.ativa { background: var(--tinta); color: #fff; border-color: var(--tinta); }
 .aba:focus-visible { outline: 3px solid #6FB99B; outline-offset: 2px; }
+
+/* Detalhe do estado: o mapa ampliado e o painel de metricas ao lado */
+.uf { vector-effect: non-scaling-stroke; }
+.mapa-brasil .uf { transition: opacity .55s ease, fill-opacity .15s; }
+.mapa-brasil.zoom .uf:not(.selecionada) { opacity: 0; pointer-events: none; }
+.mapa-brasil.zoom .uf.selecionada { stroke-width: 2.5; cursor: default; }
+.mapa-info.oculto { visibility: hidden; }
+.voltar { min-height: 44px; padding: 8px 16px; font-weight: 600; background: #fff; color: var(--tinta); border: 1px solid var(--borda); border-radius: 999px; transition: background .15s, border-color .15s; }
+.voltar:hover { background: var(--claro); border-color: var(--verde-2); }
+.grade.detalhe > :first-child { flex: 1 1 460px; }
+.grade.detalhe > :last-child { flex: 1.2 1 480px; }
+.painel-estado { gap: 22px; }
+.painel-cabecalho h2 { margin: 0; font-size: 40px; letter-spacing: -0.03em; line-height: 1.05; }
+.painel-cabecalho p { margin: 6px 0 0; color: var(--suave); }
+.grupo-estado { display: flex; flex-direction: column; gap: 10px; }
+.grupo-estado h3 { margin: 0; font-size: 15px; color: var(--suave); font-weight: 600; }
+.metricas-estado { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.metrica-estado { display: flex; flex-direction: column; gap: 6px; padding: 16px; background: var(--fundo); border-radius: 12px; border-left: 5px solid var(--cor); min-width: 0; }
+.metrica-estado.ativa { background: var(--claro); outline: 2px solid var(--tinta); }
+.metrica-estado .rotulo { font-size: 13px; color: var(--suave); }
+.metrica-estado .numero { font-size: 30px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+@media (prefers-reduced-motion: no-preference) {
+  .painel-estado { animation: painel-entra .5s .25s cubic-bezier(.2, .8, .2, 1) both; }
+  .painel-cabecalho, .grupo-estado h3, .metrica-estado { animation: item-entra .5s calc(.45s + var(--i) * 70ms) cubic-bezier(.2, .8, .2, 1) both; }
+}
+@keyframes painel-entra { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
+@keyframes item-entra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
