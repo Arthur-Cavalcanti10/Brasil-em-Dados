@@ -111,3 +111,10 @@ select { min-height: 40px; padding: 0 10px; border: 1px solid #c5d0c8; border-ra
 .metrica-unidade { font-size: 12px; color: var(--suave); }
 
 .cartao-valor.ativo { background: var(--claro); outline: 2px solid var(--tinta); }
+
+/* Abas de assunto no topo */
+.abas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.aba { min-height: 44px; padding: 8px 16px; font-weight: 600; font-size: 15px; background: transparent; color: var(--tinta); border: 1px solid var(--borda); border-radius: 999px; cursor: pointer; }
+.aba:hover { border-color: #c5d0c8; }
+.aba.ativa { background: var(--tinta); color: #fff; border-color: var(--tinta); }
+.aba:focus-visible { outline: 3px solid #6FB99B; outline-offset: 2px; }
