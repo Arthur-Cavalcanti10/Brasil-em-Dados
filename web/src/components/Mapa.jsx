@@ -13,7 +13,7 @@ const encaixe = (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2)
 
 // O pais inteiro desliza para a esquerda (e sai da vista) depois que a peca ja se soltou.
 function deslocamentoPais(e) {
-  return suave(Math.min(1, Math.max(0, (e - 0.12) / 0.88))) * LARG * 1.25
+  return suave(Math.min(1, Math.max(0, (e - 0.12) / 0.88))) * LARG * 1.45
 }
 
 // Transformacao da peca (o estado solto do mapa) para o progresso `e`:
@@ -128,7 +128,7 @@ export default function Mapa({ estado, selecionado, aoSelecionar, formatar, aoVo
   }, [detalhe, aoVoltar])
 
   return (
-    <section className="cartao" aria-labelledby="titulo-mapa">
+    <section className="cartao palco" aria-labelledby="titulo-mapa">
       <div className="cabecalho-cartao">
         <h2 id="titulo-mapa">
           {detalhe ? nomeEmFoco : 'Mapa por UF'}
@@ -145,10 +145,10 @@ export default function Mapa({ estado, selecionado, aoSelecionar, formatar, aoVo
         {ufEmFoco ? (
           <>
             <strong>{nomeEmFoco}</strong>
-            {itemEmFoco ? ` · ${formatar(itemEmFoco.valor)}` : ' · sem dado'}
+            <span>{itemEmFoco ? formatar(itemEmFoco.valor) : 'sem dado'}</span>
           </>
         ) : (
-          'Passe o mouse sobre um estado'
+          'Passe o mouse sobre um estado e clique para soltá-lo do mapa'
         )}
       </p>
 

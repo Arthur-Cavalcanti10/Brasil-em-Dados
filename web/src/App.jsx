@@ -8,6 +8,7 @@ import PainelEstado from './components/PainelEstado.jsx'
 import Ranking from './components/Ranking.jsx'
 import { formatarValor } from './format.js'
 import { useApi } from './hooks/useApi.js'
+import { paletaDe } from './paletas.js'
 import { abasDisponiveis } from './temas.js'
 
 export default function App() {
@@ -36,6 +37,7 @@ export default function App() {
 
   const indicador = indicadores.data?.find((i) => i.id === indicadorId)
   const formatar = (valor) => formatarValor(valor, indicador?.unidade)
+  const paleta = paletaDe(indicador?.codigo)
 
   const mapa = useApi(indicadorId ? () => buscarMapa(indicadorId) : null, [indicadorId])
   const ranking = useApi(
@@ -44,13 +46,16 @@ export default function App() {
   )
 
   return (
-    <>
+    <div className="app" style={{ '--tema': paleta[3], '--tema-escuro': paleta[4], '--tema-claro': paleta[0], '--tema-medio': paleta[1] }}>
       <header className="topo">
-        <div>
-          <h1>Brasil em Dados</h1>
-          <p>Dados do IBGE por estado · API: {API_URL}</p>
+        <div className="topo-interno">
+          <div className="marca">
+            <h1>Brasil em Dados</h1>
+            <p>Indicadores do IBGE nos 27 estados</p>
+          </div>
+          {abas.length > 0 && <Abas abas={abas} ativa={aba.id} aoSelecionar={escolherAba} />}
         </div>
-        {abas.length > 0 && <Abas abas={abas} ativa={aba.id} aoSelecionar={escolherAba} />}
+        <span className="fio-tema" aria-hidden="true" />
       </header>
 
       <main className="pagina">
@@ -60,7 +65,15 @@ export default function App() {
         )}
         {indicador && (
           <>
-            <Metricas indicadores={aba.indicadores} selecionado={indicadorId} aoSelecionar={setIndicadorId} />
+            <div className="destaque">
+              <div className="destaque-texto" key={indicador.id}>
+                <h2>{indicador.nome}</h2>
+                <p>
+                  {indicador.unidade} · {indicador.fonte}
+                </p>
+              </div>
+              <Metricas indicadores={aba.indicadores} selecionado={indicadorId} aoSelecionar={setIndicadorId} />
+            </div>
             <div className={selecionado ? 'grade detalhe' : 'grade'}>
               <Mapa
                 estado={mapa}
@@ -89,6 +102,10 @@ export default function App() {
           </>
         )}
       </main>
-    </>
+      <footer className="rodape">
+        <span>Fonte dos dados: IBGE · API em {API_URL}</span>
+        <span>Mapa: @svg-maps/brazil (CC BY 4.0)</span>
+      </footer>
+    </div>
   )
 }
