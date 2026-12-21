@@ -50,9 +50,9 @@ export default function Ranking({
       {data && lista.length === 0 && <p className="aviso">Nenhum valor para esse filtro.</p>}
       {data && (
         <>
-          <ol className="barras">
-            {lista.map((item) => (
-              <li key={item.idLocalidade}>
+          <ol className="barras" key={`${data.indicador.id}-${modo}-${regiao}-${limite}`}>
+            {lista.map((item, i) => (
+              <li key={item.idLocalidade} style={{ '--i': i }}>
                 <button
                   type="button"
                   className={item.idLocalidade === selecionado ? 'linha ativa' : 'linha'}
