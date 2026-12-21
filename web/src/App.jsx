@@ -1,32 +1,46 @@
 import { useEffect, useState } from 'react'
 import { API_URL, listarIndicadores, mapa as buscarMapa, ranking as buscarRanking } from './api.js'
+import Abas from './components/Abas.jsx'
 import Estado from './components/Estado.jsx'
 import Mapa from './components/Mapa.jsx'
+import Metricas from './components/Metricas.jsx'
 import Perfil from './components/Perfil.jsx'
 import Ranking from './components/Ranking.jsx'
 import { formatarValor } from './format.js'
 import { useApi } from './hooks/useApi.js'
+import { abasDisponiveis } from './temas.js'
 
 export default function App() {
   const [indicadorId, setIndicadorId] = useState(null)
+  const [abaId, setAbaId] = useState(null)
   const [regiao, setRegiao] = useState('')
   const [modo, setModo] = useState('maiores')
+  const [limite, setLimite] = useState(10)
   const [selecionado, setSelecionado] = useState(null)
 
   const indicadores = useApi(() => listarIndicadores(), [])
 
-  // Quando a lista chega, escolhe o primeiro indicador.
+  const abas = abasDisponiveis(indicadores.data ?? [])
+  const aba = abas.find((a) => a.id === abaId) ?? abas[0]
+
+  // Troca de aba: seleciona o primeiro indicador dela.
+  const escolherAba = (id) => {
+    setAbaId(id)
+    setIndicadorId(abas.find((a) => a.id === id).indicadores[0].id)
+  }
+
+  // Quando a lista chega, abre a primeira aba.
   useEffect(() => {
-    if (indicadores.data?.length && indicadorId === null) setIndicadorId(indicadores.data[0].id)
-  }, [indicadores.data, indicadorId])
+    if (aba && indicadorId === null) setIndicadorId(aba.indicadores[0].id)
+  }, [aba, indicadorId])
 
   const indicador = indicadores.data?.find((i) => i.id === indicadorId)
   const formatar = (valor) => formatarValor(valor, indicador?.unidade)
 
   const mapa = useApi(indicadorId ? () => buscarMapa(indicadorId) : null, [indicadorId])
   const ranking = useApi(
-    indicadorId ? () => buscarRanking(indicadorId, { regiao }) : null,
-    [indicadorId, regiao],
+    indicadorId ? () => buscarRanking(indicadorId, { regiao, limite }) : null,
+    [indicadorId, regiao, limite],
   )
 
   return (
@@ -34,18 +48,9 @@ export default function App() {
       <header className="topo">
         <div>
           <h1>Brasil em Dados</h1>
-          <p>Front básico para testar a API · {API_URL}</p>
+          <p>Dados do IBGE por estado · API: {API_URL}</p>
         </div>
-        {indicadores.data && (
-          <label className="seletor">
-            Indicador{' '}
-            <select value={indicadorId ?? ''} onChange={(e) => setIndicadorId(Number(e.target.value))}>
-              {indicadores.data.map((i) => (
-                <option key={i.id} value={i.id}>{i.nome}</option>
-              ))}
-            </select>
-          </label>
-        )}
+        {abas.length > 0 && <Abas abas={abas} ativa={aba.id} aoSelecionar={escolherAba} />}
       </header>
 
       <main className="pagina">
@@ -55,6 +60,7 @@ export default function App() {
         )}
         {indicador && (
           <>
+            <Metricas indicadores={aba.indicadores} selecionado={indicadorId} aoSelecionar={setIndicadorId} />
             <div className="grade">
               <Mapa estado={mapa} selecionado={selecionado} aoSelecionar={setSelecionado} formatar={formatar} />
               <Ranking
@@ -63,12 +69,14 @@ export default function App() {
                 aoMudarModo={setModo}
                 regiao={regiao}
                 aoMudarRegiao={setRegiao}
+                limite={limite}
+                aoMudarLimite={setLimite}
                 selecionado={selecionado}
                 aoSelecionar={setSelecionado}
                 formatar={formatar}
               />
             </div>
-            <Perfil idLocalidade={selecionado} />
+            <Perfil idLocalidade={selecionado} indicadorAtivo={indicadorId} />
           </>
         )}
       </main>

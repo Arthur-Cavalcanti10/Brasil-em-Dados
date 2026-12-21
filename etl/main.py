@@ -19,6 +19,9 @@ ANO = "2022"
 # Cada indicador: onde buscar na API do IBGE e como cadastrar no banco.
 # Para adicionar um indicador novo, inclua um item aqui (confira o codigo da
 # variavel em /agregados/{tabela}/metadados).
+# Campos opcionais: "classificacao" (filtros da SIDRA, ex. "2[6794]"), "periodo"
+# (padrao ANO; "-1" = ultimo divulgado) e "ano" (ano gravado, se a chave da
+# serie nao for o ano real dos dados).
 INDICADORES = [
     {
         "codigo": "populacao",
@@ -28,6 +31,91 @@ INDICADORES = [
         "tabela": "4714",
         "variavel": "93",
         "palavra_esperada": "popula",  # trava de seguranca: nome da variavel
+    },
+    {
+        "codigo": "area",
+        "nome": "Area territorial",
+        "unidade": "km²",
+        "fonte": "IBGE - Censo 2022",
+        "tabela": "4714",
+        "variavel": "6318",  # "Area da unidade territorial"
+        "palavra_esperada": "territorial",
+    },
+    {
+        "codigo": "densidade",
+        "nome": "Densidade demografica",
+        "unidade": "hab./km²",
+        "fonte": "IBGE - Censo 2022",
+        "tabela": "4714",
+        "variavel": "614",  # "Densidade demografica"
+        "palavra_esperada": "densidade",
+    },
+    {
+        "codigo": "alfabetizacao",
+        "nome": "Taxa de alfabetizacao (15 anos ou mais)",
+        "unidade": "%",
+        "fonte": "IBGE - Censo 2022",
+        "tabela": "9543",
+        "variavel": "2513",
+        "classificacao": "2[6794]|86[95251]|287[100362]",  # sexo, cor e idade: total
+        "palavra_esperada": "alfabetiza",
+    },
+    {
+        "codigo": "analfabetismo",
+        "nome": "Taxa de analfabetismo (15 anos ou mais)",
+        "unidade": "%",
+        "fonte": "IBGE - PNAD Continua Educacao",
+        "tabela": "7113",
+        "variavel": "10267",  # 10268 e o coeficiente de variacao: nao usar
+        "classificacao": "2[6794]|58[2795]",  # sexo total, 15 anos ou mais
+        "periodo": "-1",  # ultimo ano divulgado
+        "palavra_esperada": "analfabetismo",
+    },
+    {
+        "codigo": "inseguranca_alimentar",
+        "nome": "Domicilios com inseguranca alimentar",
+        "unidade": "%",
+        "fonte": "IBGE - PNAD Continua Seguranca Alimentar",
+        "tabela": "9552",
+        "variavel": "9784",  # distribuicao percentual dos domicilios
+        "classificacao": "1[6795]|12404[109099]",  # total urbano+rural; com inseguranca
+        "periodo": "-1",
+        "palavra_esperada": "domic",
+    },
+    {
+        "codigo": "inseguranca_grave",
+        "nome": "Domicilios com inseguranca alimentar grave (fome)",
+        "unidade": "%",
+        "fonte": "IBGE - PNAD Continua Seguranca Alimentar",
+        "tabela": "9552",
+        "variavel": "9784",
+        "classificacao": "1[6795]|12404[109102]",  # inseguranca grave
+        "periodo": "-1",
+        "palavra_esperada": "domic",
+    },
+    {
+        "codigo": "mortalidade_infantil",
+        "nome": "Taxa de mortalidade infantil",
+        "unidade": "‰",
+        "fonte": "IBGE - Projecao da Populacao (2018)",
+        "tabela": "7362",
+        "variavel": "1940",
+        "classificacao": "2[6794]|1933[49041]",  # sexo total; ano da projecao = 2025
+        "periodo": "-1",
+        "ano": 2025,  # a API devolve a serie sob a chave 2018 (edicao da projecao)
+        "palavra_esperada": "mortalidade",
+    },
+    {
+        "codigo": "expectativa_vida",
+        "nome": "Esperanca de vida ao nascer",
+        "unidade": "anos",
+        "fonte": "IBGE - Projecao da Populacao (2018)",
+        "tabela": "7362",
+        "variavel": "2503",
+        "classificacao": "2[6794]|1933[49041]",
+        "periodo": "-1",
+        "ano": 2025,
+        "palavra_esperada": "esperan",
     },
 ]
 
@@ -45,9 +133,11 @@ def extrair_estados():
 
 def extrair_valores(ind):
     url = (
-        f"{IBGE}/v3/agregados/{ind['tabela']}/periodos/{ANO}"
+        f"{IBGE}/v3/agregados/{ind['tabela']}/periodos/{ind.get('periodo', ANO)}"
         f"/variaveis/{ind['variavel']}?localidades=N3[all]"
     )
+    if ind.get("classificacao"):
+        url += f"&classificacao={ind['classificacao']}"
     return get_json(url)
 
 
@@ -69,12 +159,18 @@ def transformar_valores(dados, ind):
             f"nao bate com '{ind['codigo']}'. Confira /agregados/{ind['tabela']}/metadados."
         )
     linhas = []
+    ano = None
     for serie in dados[0]["resultados"][0]["series"]:
-        bruto = serie["serie"].get(ANO)
-        if bruto in (None, "-", "...", "X", ""):  # simbolos do IBGE para "sem dado"
+        valores = serie["serie"]
+        chave = ind.get("periodo", ANO)
+        if chave == "-1":  # ultimo periodo: a API devolve uma unica chave
+            chave = max(valores) if valores else None
+        bruto = valores.get(chave) if chave else None
+        if bruto in (None, "-", "...", "X", ""):
             continue
+        ano = ind.get("ano") or int(chave)
         linhas.append((int(serie["localidade"]["id"]), float(bruto)))
-    return linhas
+    return ano, linhas
 
 
 # ------------------------------------------------------------------- LOAD
@@ -91,7 +187,7 @@ def carregar(conn, estados, por_indicador):
                  id_uf = EXCLUDED.id_uf, regiao = EXCLUDED.regiao""",
             estados,
         )
-        for ind, linhas in por_indicador:
+        for ind, ano, linhas in por_indicador:
             cur.execute(
                 """INSERT INTO indicador
                      (codigo, nome, unidade, fonte, tabela_origem, variavel_origem)
@@ -111,13 +207,13 @@ def carregar(conn, estados, por_indicador):
                    VALUES %s
                    ON CONFLICT (id_localidade, id_indicador, ano)
                    DO UPDATE SET valor = EXCLUDED.valor""",
-                [(loc, id_indicador, int(ANO), v) for loc, v in linhas],
+                [(loc, id_indicador, ano, v) for loc, v in linhas],
             )
             cur.execute(
                 "INSERT INTO carga_etl (id_indicador, linhas, status) VALUES (%s, %s, 'ok')",
                 (id_indicador, len(linhas)),
             )
-            print(f"{ind['codigo']}: {len(linhas)} linhas gravadas")
+            print(f"{ind['codigo']}: {len(linhas)} linhas gravadas ({ano})")
 
 
 def main():
@@ -130,19 +226,21 @@ def main():
 
     por_indicador = []
     for ind in INDICADORES:
-        linhas = transformar_valores(extrair_valores(ind), ind)
-        print(f"{ind['codigo']}: {len(linhas)} valores validos")
-        por_indicador.append((ind, linhas))
+        ano, linhas = transformar_valores(extrair_valores(ind), ind)
+        if not linhas:
+            sys.exit(f"{ind['codigo']}: a API nao devolveu valores para o periodo pedido.")
+        print(f"{ind['codigo']}: {len(linhas)} valores validos ({ano})")
+        por_indicador.append((ind, ano, linhas))
 
     if args.dry_run:
-        for ind, linhas in por_indicador:
-            print(ind["codigo"], "exemplo:", linhas[:3])
+        for ind, ano, linhas in por_indicador:
+            print(ind["codigo"], ano, "exemplo:", linhas[:3])
         return
 
     from dotenv import load_dotenv
     import psycopg2
 
-    load_dotenv(override=True)  # o .env vence variaveis ja definidas no sistema
+    load_dotenv(override=True)
     url = os.environ.get("DATABASE_URL")
     if not url:
         sys.exit("Defina DATABASE_URL no arquivo .env")
