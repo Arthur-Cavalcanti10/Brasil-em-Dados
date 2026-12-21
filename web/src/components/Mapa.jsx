@@ -2,8 +2,8 @@ import { useState } from 'react'
 import brasil from '@svg-maps/brazil'
 import Estado from './Estado.jsx'
 import JsonBox from './JsonBox.jsx'
+import { paletaDe } from '../paletas.js'
 
-const CORES = ['#E6F2EC', '#B7DCCB', '#6FB99B', '#2A7F63', '#0B5D45']
 const SEM_DADO = '#EEF1EC'
 
 // Mapa do Brasil em SVG (geometria: @svg-maps/brazil, CC BY 4.0).
@@ -11,6 +11,7 @@ const SEM_DADO = '#EEF1EC'
 // que sobe e projeta sombra; o original fica no lugar, como a "base" do estado.
 export default function Mapa({ estado, selecionado, aoSelecionar, formatar }) {
   const { data, erro, carregando } = estado
+  const CORES = paletaDe(data?.indicador.codigo)
   const [sobre, setSobre] = useState(null)
 
   const porUf = new Map()
@@ -34,7 +35,9 @@ export default function Mapa({ estado, selecionado, aoSelecionar, formatar }) {
 
   return (
     <section className="cartao" aria-labelledby="titulo-mapa">
-      <h2 id="titulo-mapa">Mapa por UF</h2>
+      <h2 id="titulo-mapa">
+        Mapa por UF{data && <small> · {data.indicador.nome} ({data.ano})</small>}
+      </h2>
       <Estado carregando={carregando} erro={erro} />
       <p className="mapa-info" aria-live="polite">
         {ufEmFoco ? (

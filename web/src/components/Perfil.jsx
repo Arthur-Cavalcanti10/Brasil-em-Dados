@@ -4,7 +4,7 @@ import { useApi } from '../hooks/useApi.js'
 import Estado from './Estado.jsx'
 import JsonBox from './JsonBox.jsx'
 
-export default function Perfil({ idLocalidade }) {
+export default function Perfil({ idLocalidade, indicadorAtivo }) {
   const { data, erro, carregando } = useApi(
     idLocalidade ? () => perfil(idLocalidade) : null,
     [idLocalidade],
@@ -23,7 +23,10 @@ export default function Perfil({ idLocalidade }) {
           {data.indicadores.length === 0 && <p className="aviso">Sem indicadores carregados para essa localidade.</p>}
           <div className="cartoes-valor">
             {data.indicadores.map((serie) => (
-              <div className="cartao-valor" key={serie.indicador.id}>
+              <div
+                className={serie.indicador.id === indicadorAtivo ? 'cartao-valor ativo' : 'cartao-valor'}
+                key={serie.indicador.id}
+              >
                 <span className="rotulo">{serie.indicador.nome}</span>
                 <ul>
                   {serie.pontos.map((ponto) => (
