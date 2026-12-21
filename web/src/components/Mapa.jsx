@@ -11,6 +11,11 @@ const suave = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 // Passa um pouco do ponto final e assenta: o "clique" da peca encaixando.
 const encaixe = (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2)
 
+// O pais inteiro desliza para a esquerda (e sai da vista) depois que a peca ja se soltou.
+function deslocamentoPais(e) {
+  return suave(Math.min(1, Math.max(0, (e - 0.12) / 0.88))) * LARG * 1.25
+}
+
 // Transformacao da peca (o estado solto do mapa) para o progresso `e`:
 // 0 = no lugar, 1 = grande, no centro. Levanta, gira um pouco no caminho e cresce.
 function transformar(caixa, e) {
@@ -22,6 +27,33 @@ function transformar(caixa, e) {
   const y = cy + (Y0 + ALT / 2 - cy) * e
   const giro = -7 * Math.sin(Math.PI * Math.min(1, Math.max(0, e)))
   return `translate(${x} ${y}) rotate(${giro}) scale(${escala}) translate(${-cx} ${-cy})`
+}
+
+// O estado solto, com volume: camadas empilhadas formam a espessura, uma luz suave
+// brilha na face de cima e a sombra cresce com a altura.
+const CAMADAS = 10
+function Peca({ peca, caminho, cor }) {
+  const altura = Math.min(1, Math.abs(peca.e) * 3)
+  const passo = (0.25 + 0.35 * altura) * (1 + Math.max(0, peca.e) * 0.6)
+  return (
+    <g
+      className="peca"
+      transform={transformar(peca.caixa, peca.e)}
+      style={{ filter: `drop-shadow(0 ${16 * altura}px ${14 * altura}px rgba(20,33,28,.38))` }}
+    >
+      {Array.from({ length: CAMADAS }, (_, k) => (
+        <path
+          key={k}
+          d={caminho}
+          className="peca-lado"
+          style={{ fill: `color-mix(in srgb, ${cor} 52%, #14211c)` }}
+          transform={`translate(0 ${(CAMADAS - k) * passo})`}
+        />
+      ))}
+      <path d={caminho} className="peca-forma" style={{ fill: cor }} />
+      <path d={caminho} className="peca-brilho" />
+    </g>
+  )
 }
 
 export default function Mapa({ estado, selecionado, aoSelecionar, formatar, aoVoltar }) {
@@ -73,7 +105,7 @@ export default function Mapa({ estado, selecionado, aoSelecionar, formatar, aoVo
     }
     let quadro
     const inicio = performance.now()
-    const duracao = subindo ? 1000 : 750
+    const duracao = subindo ? 2200 : 1800
     const passo = (agora) => {
       const t = Math.min(1, (agora - inicio) / duracao)
       const e = subindo ? origem + (1 - origem) * suave(t) : origem * (1 - encaixe(t))
@@ -128,6 +160,14 @@ export default function Mapa({ estado, selecionado, aoSelecionar, formatar, aoVo
         aria-label="Mapa do Brasil por unidade da federação"
         onMouseLeave={() => setSobre(null)}
       >
+        <defs>
+          <linearGradient id="brilho-peca" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#fff" stopOpacity=".42" />
+            <stop offset=".55" stopColor="#fff" stopOpacity="0" />
+            <stop offset="1" stopColor="#000" stopOpacity=".18" />
+          </linearGradient>
+        </defs>
+        <g transform={`translate(${peca ? -deslocamentoPais(peca.e) : 0} 0)`}>
         <g>
           {estados.map((e) => {
             const item = porUf.get(e.uf)
@@ -161,16 +201,9 @@ export default function Mapa({ estado, selecionado, aoSelecionar, formatar, aoVo
         {!detalhe && ufSelecionada && ufSelecionada !== sobre && (
           <use key={`sel-${ufSelecionada}`} href={`#uf-${ufSelecionada.toLowerCase()}`} className="uf-elevado fixo" />
         )}
-        {peca && (
-          <g
-            className="peca"
-            transform={transformar(peca.caixa, peca.e)}
-            style={{ filter: `drop-shadow(0 ${14 * Math.min(1, Math.abs(peca.e) * 3)}px ${12 * Math.min(1, Math.abs(peca.e) * 3)}px rgba(20,33,28,.35))` }}
-          >
-            <path d={estados.find((e) => e.uf === peca.uf).path} style={{ fill: corDe(peca.uf) }} className="uf peca-forma" />
-          </g>
-        )}
         {!detalhe && sobre && <use key={`hov-${sobre}`} href={`#uf-${sobre.toLowerCase()}`} className="uf-elevado" />}
+        </g>
+        {peca && <Peca peca={peca} caminho={estados.find((e) => e.uf === peca.uf).path} cor={corDe(peca.uf)} />}
       </svg>
 
       {data && !detalhe && (
