@@ -32,7 +32,7 @@ class MapaServiceTest {
     private ValorRepository valorRepository;
 
     @Test
-    public void falhaAoBuscatIndicador() {
+    public void erroAoBuscatIndicador() {
         //Arrange
         BDDMockito.given(indicadorService.buscar(1)).willThrow(new RecursoNaoEncontradoException("Indicador não existe."));
 
@@ -103,6 +103,100 @@ class MapaServiceTest {
                 () -> Assertions.assertEquals("PE", resultado.itens().get(2).ufSigla()),
                 () -> Assertions.assertEquals(new BigDecimal("7"), resultado.itens().get(2).valor())
         );
+    }
+
+    @Test
+    public void deveRetornarMapaParaUltimoAnoRegistradoQuandoAnoDadoNaoExiste() {
+        Indicador areaRegiao = umIndicador(1, "Área Região");
+
+        Localidade recife = umaLocalidade(10, "PE", "Recife");
+        Localidade olinda = umaLocalidade(20, "PE", "Olinda");
+        Localidade carpina = umaLocalidade(30, "PE", "Carpina");
+
+        Valor valoresRecife = umValor(areaRegiao, recife, "12");
+        Valor valoresOlinda = umValor(areaRegiao, olinda, "6");
+        Valor valoresCarpina = umValor(areaRegiao, carpina, "5");
+
+        List<Valor> valores = new ArrayList<>();
+        valores.add(valoresRecife);
+        valores.add(valoresOlinda);
+        valores.add(valoresCarpina);
+
+        BDDMockito.given(indicadorService.buscar(1)).willReturn(areaRegiao);
+        BDDMockito.given(indicadorService.anoOuUltimo(1, null)).willReturn((short) 2018);
+        BDDMockito.given(valorRepository.findPorIndicadorAnoTipo(1, (short) 2018, Tipos.UF)).willReturn(valores);
+
+        MapaDTO resultado = mapaService.mapa(1, null, "uf");
+
+        Assertions.assertAll("Verifica máximos e mínimos de MapaDto",
+                () -> Assertions.assertEquals(new BigDecimal("5"), resultado.minimo()),
+                () -> Assertions.assertEquals(new BigDecimal("12"), resultado.maximo())
+        );
+
+        Assertions.assertAll("Verifica indicador, ano e tipo de MapaDto",
+                () -> Assertions.assertEquals(areaRegiao.getId(), resultado.indicador().id()),
+                () -> Assertions.assertEquals(areaRegiao.getNome(), resultado.indicador().nome()),
+                () -> Assertions.assertEquals((short) 2018, resultado.ano()),
+                () -> Assertions.assertEquals("uf", resultado.nivel())
+        );
+
+        Assertions.assertAll("Verifica atributos de 'recife' em MapaItemDto",
+                () -> Assertions.assertEquals(10, resultado.itens().get(0).idLocalidade()),
+                () -> Assertions.assertEquals("Recife", resultado.itens().get(0).nome()),
+                () -> Assertions.assertEquals("PE", resultado.itens().get(0).ufSigla()),
+                () -> Assertions.assertEquals(new BigDecimal("12"), resultado.itens().get(0).valor())
+        );
+
+        Assertions.assertAll("Verifica atributos de 'olinda' em MapaItemDto",
+                () -> Assertions.assertEquals(20, resultado.itens().get(1).idLocalidade()),
+                () -> Assertions.assertEquals("Olinda", resultado.itens().get(1).nome()),
+                () -> Assertions.assertEquals("PE", resultado.itens().get(1).ufSigla()),
+                () -> Assertions.assertEquals(new BigDecimal("6"), resultado.itens().get(1).valor())
+        );
+
+        Assertions.assertAll("Verifica atributos de 'carpina' em MapaItemDto",
+                () -> Assertions.assertEquals(30, resultado.itens().get(2).idLocalidade()),
+                () -> Assertions.assertEquals("Carpina", resultado.itens().get(2).nome()),
+                () -> Assertions.assertEquals("PE", resultado.itens().get(2).ufSigla()),
+                () -> Assertions.assertEquals(new BigDecimal("5"), resultado.itens().get(2).valor())
+        );
+    }
+
+    @Test
+    public void deveRetornarErroParaIndicadorSemvaloresRegistrados() {
+    BDDMockito.given(indicadorService.anoOuUltimo(1 ,null)).willThrow(new RecursoNaoEncontradoException("O indicador " + 1 + " ainda nao tem valores carregados."));
+
+    Assertions.assertThrows(RecursoNaoEncontradoException.class, () -> mapaService.mapa(1, null, "uf"));
+
+    BDDMockito.then(valorRepository).shouldHaveNoInteractions();
+    }
+
+    @Test
+    public void deveRetornarMapaComListaVaziaParaNivelSemValoresAtribuidos() {
+        Indicador areaRegiao = umIndicador(1, "Área Região");
+
+        List<Valor> valores = new ArrayList<>();
+
+        BDDMockito.given(indicadorService.buscar(1)).willReturn(areaRegiao);
+        BDDMockito.given(indicadorService.anoOuUltimo(1, (short) 2020)).willReturn((short) 2020);
+        BDDMockito.given(valorRepository.findPorIndicadorAnoTipo(1, (short) 2020, Tipos.UF)).willReturn(valores);
+
+        MapaDTO resultado = mapaService.mapa(1, (short) 2020, "uf");
+
+        Assertions.assertAll("Verifica máximos e mínimos de MapaDto",
+                () -> Assertions.assertNull(resultado.minimo()),
+                () -> Assertions.assertNull(resultado.maximo())
+        );
+
+        Assertions.assertAll("Verifica indicador, ano e tipo de MapaDto",
+                () -> Assertions.assertEquals(areaRegiao.getId(), resultado.indicador().id()),
+                () -> Assertions.assertEquals(areaRegiao.getNome(), resultado.indicador().nome()),
+                () -> Assertions.assertEquals((short) 2020, resultado.ano()),
+                () -> Assertions.assertEquals("uf", resultado.nivel())
+        );
+
+        //Lista vazia para o nível 'uf'
+        Assertions.assertEquals(0 , resultado.itens().size());
     }
 
     public Indicador umIndicador(int id, String nome) {
