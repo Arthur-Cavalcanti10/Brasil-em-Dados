@@ -38,7 +38,7 @@ public class IndicadorController {
     @GetMapping("/{id}/ranking")
     @Operation(summary = "Ranking de um indicador: os maiores e os menores valores",
             description = "Sem 'ano', usa o ano mais recente com dados. 'nivel' aceita uf ou municipio. "
-                    + "'regiao' e opcional (Norte, Nordeste, Sudeste, Sul, Centro-Oeste). 'limite' vai de 1 a 100.")
+                    + "'regiao' é opcional (Norte, Nordeste, Sudeste, Sul, Centro-Oeste). 'limite' vai de 1 a 100.")
     public RankingDTO ranking(@PathVariable Integer id,
                               @RequestParam(required = false) Short ano,
                               @RequestParam(defaultValue = "uf") String nivel,
